@@ -1,0 +1,44 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA Australia — Storefront</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f1115; color: #f3f4f6; padding: 20px; }
+    .card { background: #181b22; border: 1px solid #2a2f3a; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    button { background: #a78bfa; color: #0b0c10; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>AURA AUSTRALIA</h1>
+  <p id="status">Connecting to backend...</p>
+  <div id="products"></div>
+  <script>
+    const API_BASE = "https://aura-store-2-sffe.onrender.com";
+    const fallback = [
+      { name: "Aura Linen Overshirt", price: 89 },
+      { name: "Coastal Merino Tee", price: 59 },
+      { name: "Outback Canvas Tote", price: 45 }
+    ];
+    function render(items) {
+      const el = document.getElementById("products");
+      el.innerHTML = items.map(p => `<div class="card"><h3>${p.name}</h3><p>$${Number(p.price).toFixed(2)}</p></div>`).join("");
+    }
+    fetch(`${API_BASE}/api/products`)
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(d => {
+        const items = Array.isArray(d) ? d : (d.products || []);
+        document.getElementById("status").textContent = "API Online";
+        render(items.length ? items : fallback);
+      })
+      .catch(() => {
+        document.getElementById("status").textContent = "Showing sample items";
+        render(fallback);
+      });
+  </script>
+</body>
+</html>
+
+```
