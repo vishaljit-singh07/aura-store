@@ -1,4 +1,4 @@
-```python
+
 """
 AURA Australia — Complete Backend Server (FastAPI + SQLite)
 -----------------------------------------------------------
@@ -430,4 +430,4 @@ def list_orders():
         "orders": orders,
     }
 
-```
+
