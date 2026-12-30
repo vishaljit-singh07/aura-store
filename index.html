@@ -4,413 +4,732 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AURA  — Modern Storefront</title>
+  <title>AURA — Curated Objects & Apparel</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    .glass { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #f7f6f2;
+      color: #111318;
+      overflow-x: hidden;
+    }
+    .card-img {
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+      transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .product-card:hover .card-img {
+      transform: scale(1.04);
+    }
   </style>
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col selection:bg-amber-400 selection:text-zinc-950">
-  <!-- Top Announcement Bar -->
-  <div class="bg-amber-400 text-zinc-950 text-xs font-semibold tracking-wide text-center py-2 px-4">
-    Complimentary express shipping across Australia on orders over $150 AUD
+<body class="min-h-screen flex flex-col">
+  <!-- Top Bar -->
+  <div class="bg-[#111318] text-white text-xs py-2 px-4 text-center tracking-wide">
+    Complimentary express shipping on orders over <span class="font-semibold">$200</span> · Code <span class="font-mono font-bold text-amber-300">AURA10</span> for 10% off
   </div>
 
-  <!-- Sticky Navigation -->
-  <header class="sticky top-0 z-40 bg-zinc-950/85 glass border-b border-zinc-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <a href="#" class="flex items-center gap-2.5 font-extrabold tracking-tight text-lg sm:text-xl">
-        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-zinc-950 text-sm font-black">A</span>
-        <span>AURA <span class="text-zinc-400 font-medium">AUSTRALIA</span></span>
-      </a>
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[80] hidden bg-[#111318] text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-2xl border border-white/15"></div>
 
-      <div class="hidden md:flex items-center gap-6 text-sm text-zinc-300">
-        <button data-cat="All" class="cat-link hover:text-white transition">All</button>
-        <button data-cat="Apparel" class="cat-link hover:text-white transition">Apparel</button>
-        <button data-cat="Workspace" class="cat-link hover:text-white transition">Workspace</button>
-        <button data-cat="Audio" class="cat-link hover:text-white transition">Audio</button>
-        <button data-cat="Home" class="cat-link hover:text-white transition">Home</button>
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-[#f7f6f2]/90 backdrop-blur-md border-b border-stone-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-6">
+        <button id="brandHome" class="text-xl font-black tracking-[0.2em] uppercase">AURA</button>
+        <nav class="hidden md:flex items-center gap-5 text-sm font-medium">
+          <button data-view="shop" class="nav-btn text-stone-900 border-b-2 border-stone-900 pb-0.5">Shop</button>
+          <button data-view="orders" class="nav-btn text-stone-500 hover:text-stone-900 pb-0.5">Orders</button>
+          <button data-view="account" class="nav-btn text-stone-500 hover:text-stone-900 pb-0.5">Account</button>
+        </nav>
       </div>
 
-      <div class="flex items-center gap-2.5">
-        <button id="openStylist" class="px-3 py-2 rounded-xl border border-zinc-700 hover:border-amber-400/70 text-xs sm:text-sm font-medium text-zinc-200 transition">
+      <div class="hidden sm:flex items-center flex-1 max-w-sm bg-white border border-stone-300 rounded-full px-3.5 py-1.5">
+        <input id="searchInput" type="search" placeholder="Search hoodies, lighting, audio..." class="w-full bg-transparent text-sm focus:outline-none" />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="apiBadge" class="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-stone-200/80 text-stone-700">
+          <span id="apiDot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          <span id="apiLabel">Syncing</span>
+        </span>
+        <button id="headerAuthBtn" class="px-3.5 py-2 rounded-full border border-stone-300 bg-white hover:bg-stone-100 text-xs sm:text-sm font-semibold transition">
+          Sign In
+        </button>
+        <button id="openStylist" class="px-3.5 py-2 rounded-full border border-stone-300 bg-white hover:bg-stone-100 text-xs sm:text-sm font-semibold transition">
           AI Stylist
         </button>
-        <button id="openCart" class="relative px-3.5 py-2 rounded-xl bg-white text-zinc-950 hover:bg-amber-300 text-xs sm:text-sm font-semibold transition flex items-center gap-2">
-          <span>Bag</span>
-          <span id="cartCount" class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-zinc-950 text-white text-xs font-bold">0</span>
+        <button id="openSaved" class="px-3.5 py-2 rounded-full border border-stone-300 bg-white hover:bg-stone-100 text-xs sm:text-sm font-semibold transition">
+          Saved (<span id="savedCount">0</span>)
         </button>
+        <button id="openBag" class="px-4 py-2 rounded-full bg-[#111318] hover:bg-stone-800 text-white text-xs sm:text-sm font-semibold transition">
+          Bag (<span id="bagCount">0</span>)
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav & Search -->
+    <div class="md:hidden px-4 pb-3 space-y-2">
+      <input id="mobileSearch" type="search" placeholder="Search products..." class="w-full bg-white border border-stone-300 rounded-full px-4 py-2 text-sm focus:outline-none" />
+      <div class="flex gap-2 text-xs font-semibold">
+        <button data-view="shop" class="nav-btn flex-1 py-2 rounded-lg bg-stone-900 text-white">Shop</button>
+        <button data-view="orders" class="nav-btn flex-1 py-2 rounded-lg bg-white border border-stone-300 text-stone-700">Orders</button>
+        <button data-view="account" class="nav-btn flex-1 py-2 rounded-lg bg-white border border-stone-300 text-stone-700">Account</button>
       </div>
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <section class="relative overflow-hidden border-b border-zinc-800/70">
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.16),transparent_50%)] pointer-events-none"></div>
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid lg:grid-cols-12 gap-10 items-center">
-      <div class="lg:col-span-7 space-y-5">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs text-zinc-300">
-          <span id="apiDot" class="h-2 w-2 rounded-full bg-amber-400"></span>
-          <span id="apiStatus">Connecting to AURA backend...</span>
+  <!-- SHOP VIEW -->
+  <main id="viewShop" class="flex-1">
+    <!-- Editorial Hero -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-10">
+      <div class="grid lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-7 rounded-3xl overflow-hidden relative min-h-[380px] sm:min-h-[480px] bg-stone-900 text-white flex items-end p-6 sm:p-10">
+          <img
+            src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80"
+            onerror="this.src='https://placehold.co/1200x900/1c1917/f5f5f4?text=AURA+COLLECTION'"
+            alt="AURA Autumn Collection"
+            class="absolute inset-0 w-full h-full object-cover opacity-75"
+          />
+          <div class="relative z-10 max-w-xl space-y-4">
+            <span class="inline-block text-[11px] uppercase tracking-[0.22em] bg-white/15 backdrop-blur px-3 py-1 rounded-full">Season 04 · Editorial</span>
+            <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-[1.03]">Quiet form. Tactile everyday objects.</h1>
+            <p class="text-sm sm:text-base text-stone-200 max-w-md">Heavyweight garments, architectural desk pieces, and studio audio engineered for daily permanence.</p>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <a href="#catalog" class="px-6 py-3 rounded-full bg-white text-stone-950 text-sm font-bold hover:bg-stone-200 transition">Shop Collection</a>
+              <button id="heroStylistBtn" class="px-6 py-3 rounded-full border border-white/40 text-white text-sm font-semibold hover:bg-white/10 transition">Ask AI Stylist</button>
+            </div>
+          </div>
         </div>
-        <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.05]">
-          Architectural essentials for daily life.
-        </h1>
-        <p class="text-zinc-400 text-base sm:text-lg max-w-2xl leading-relaxed">
-          Heavyweight textiles, tactile desk objects, and acoustic hardware curated in Melbourne. Built to outlast trends.
-        </p>
-        <div class="flex flex-wrap items-center gap-3 pt-1">
-          <a href="#catalog" class="px-6 py-3 rounded-xl bg-amber-400 text-zinc-950 font-semibold text-sm hover:bg-amber-300 transition">
-            Shop Collection
-          </a>
-          <button id="heroStylist" class="px-6 py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-100 font-semibold text-sm hover:bg-zinc-800 transition">
-            Ask AI Stylist
-          </button>
+
+        <div class="lg:col-span-5 grid grid-rows-2 gap-6">
+          <div class="rounded-3xl overflow-hidden relative bg-stone-200 flex items-end p-6">
+            <img
+              src="https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=80"
+              onerror="this.src='https://placehold.co/900x600/e7e5e4/1c1917?text=LIGHTING'"
+              alt="Sculptural Lighting"
+              class="absolute inset-0 w-full h-full object-cover"
+            />
+            <div class="relative z-10 bg-white/90 backdrop-blur px-4 py-2.5 rounded-2xl">
+              <p class="text-[10px] uppercase tracking-widest text-stone-500 font-bold">Workspace</p>
+              <p class="text-sm font-bold text-stone-900">Lighting &amp; Desk Architecture</p>
+            </div>
+          </div>
+          <div class="rounded-3xl overflow-hidden relative bg-stone-200 flex items-end p-6">
+            <img
+              src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80"
+              onerror="this.src='https://placehold.co/900x600/d6d3d1/1c1917?text=AUDIO'"
+              alt="Studio Audio"
+              class="absolute inset-0 w-full h-full object-cover"
+            />
+            <div class="relative z-10 bg-white/90 backdrop-blur px-4 py-2.5 rounded-2xl">
+              <p class="text-[10px] uppercase tracking-widest text-stone-500 font-bold">Sound</p>
+              <p class="text-sm font-bold text-stone-900">Reference Headphones &amp; Gear</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catalog -->
+    <section id="catalog" class="max-w-7xl mx-auto px-4 sm:px-6 pb-20">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-200">
+        <div id="categoryTabs" class="flex flex-wrap gap-2"></div>
+        <div class="flex items-center gap-2 text-xs">
+          <label for="sortSelect" class="text-stone-500 font-medium">Sort:</label>
+          <select id="sortSelect" class="bg-white border border-stone-300 rounded-full px-3.5 py-2 font-semibold text-stone-800 focus:outline-none">
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+          </select>
         </div>
       </div>
 
-      <div class="lg:col-span-5">
-        <div class="rounded-3xl bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 p-6 sm:p-8 shadow-2xl space-y-6">
-          <div class="flex items-center justify-between text-xs text-zinc-400 uppercase tracking-wider">
-            <span>Featured Drop</span>
-            <span class="text-amber-400 font-semibold">In Stock</span>
-          </div>
-          <div class="aspect-[16/10] rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-col justify-between p-5">
-            <span class="text-xs text-zinc-500">01 / MELBOURNE STUDIO</span>
-            <div>
-              <p class="text-xl font-bold">500gsm Heavyweight Boxy Hoodie</p>
-              <p class="text-zinc-400 text-sm mt-1">Organic combed cotton · Matte carbon</p>
-            </div>
-          </div>
-          <div class="grid grid-cols-3 gap-3 text-center">
-            <div class="rounded-xl bg-zinc-900/80 border border-zinc-800/80 p-3">
-              <div class="text-sm font-bold text-white">24h</div>
-              <div class="text-[11px] text-zinc-400">Dispatch</div>
-            </div>
-            <div class="rounded-xl bg-zinc-900/80 border border-zinc-800/80 p-3">
-              <div class="text-sm font-bold text-white">2 Yr</div>
-              <div class="text-[11px] text-zinc-400">Warranty</div>
-            </div>
-            <div class="rounded-xl bg-zinc-900/80 border border-zinc-800/80 p-3">
-              <div class="text-sm font-bold text-white">Easy</div>
-              <div class="text-[11px] text-zinc-400">Returns</div>
-            </div>
-          </div>
+      <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-8"></div>
+    </section>
+  </main>
+
+  <!-- ORDERS VIEW -->
+  <section id="viewOrders" class="hidden max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 flex-1 space-y-6">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-3xl font-black tracking-tight">Orders</h2>
+        <p class="text-sm text-stone-500">Track recent purchases and sync with your backend.</p>
+      </div>
+      <button id="syncOrdersBtn" class="px-4 py-2 rounded-full bg-[#111318] text-white text-xs font-semibold">Sync API</button>
+    </div>
+    <div id="ordersContainer" class="space-y-3"></div>
+  </section>
+
+  <!-- ACCOUNT VIEW -->
+  <section id="viewAccount" class="hidden max-w-2xl w-full mx-auto px-4 sm:px-6 py-12 flex-1">
+    <div id="authCard" class="bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 id="authTitle" class="text-2xl font-black tracking-tight">Sign In</h2>
+          <p id="authSubtitle" class="text-sm text-stone-500">Access your AURA account, saved items, and prefilled checkout.</p>
+        </div>
+        <button id="toggleAuthModeBtn" type="button" class="text-xs font-bold px-3.5 py-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-800">
+          Create Account
+        </button>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div id="regNameWrap" class="hidden">
+          <label class="text-xs font-semibold text-stone-600 block mb-1">Full Name</label>
+          <input id="authName" type="text" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm" placeholder="Alex Morgan" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-stone-600 block mb-1">Email</label>
+          <input id="authEmail" type="email" required class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm" placeholder="alex@aura.store" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-stone-600 block mb-1">Password</label>
+          <input id="authPassword" type="password" required minlength="6" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm" placeholder="••••••••" />
+        </div>
+        <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-full bg-[#111318] hover:bg-stone-800 text-white text-sm font-bold">
+          Sign In
+        </button>
+      </form>
+    </div>
+
+    <div id="profileCard" class="hidden bg-white border border-stone-200 rounded-3xl p-6 sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] uppercase tracking-widest font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Signed In</span>
+          <h2 id="profileHeading" class="text-2xl font-black tracking-tight mt-2">Account &amp; Delivery</h2>
+          <p id="profileEmailLabel" class="text-sm text-stone-500"></p>
+        </div>
+        <button id="signOutBtn" type="button" class="px-4 py-2 rounded-full border border-stone-300 hover:bg-stone-100 text-xs font-bold text-stone-800">
+          Sign Out
+        </button>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="text-xs font-semibold text-stone-600 block mb-1">Full Name</label>
+          <input id="accName" type="text" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm" placeholder="Alex Morgan" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-stone-600 block mb-1">Email</label>
+          <input id="accEmail" type="email" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm" placeholder="alex@aura.store" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="text-xs font-semibold text-stone-600 block mb-1">Address</label>
+          <input id="accAddress" type="text" class="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm" placeholder="42 Mercer St" />
         </div>
       </div>
+      <button id="saveAccBtn" class="px-6 py-3 rounded-full bg-[#111318] text-white text-sm font-bold">Save Details</button>
     </div>
   </section>
 
-  <!-- Catalog Section -->
-  <main id="catalog" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 flex-1">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-      <div>
-        <p class="text-xs uppercase tracking-widest text-amber-400 font-semibold">Curated Catalog</p>
-        <h2 class="text-2xl sm:text-3xl font-bold mt-1">Latest Releases</h2>
-      </div>
-      <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-        <input id="searchInput" type="search" placeholder="Search products..."
-          class="w-full sm:w-64 px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400" />
-        <select id="sortSelect"
-          class="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-200 focus:outline-none focus:border-amber-400">
-          <option value="featured">Sort: Featured</option>
-          <option value="price-asc">Price: Low to High</option>
-          <option value="price-desc">Price: High to Low</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- Mobile Category Pills -->
-    <div id="categoryPills" class="flex md:hidden gap-2 overflow-x-auto pb-4 mb-4"></div>
-
-    <!-- Product Grid -->
-    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-  </main>
-
   <!-- Footer -->
-  <footer class="border-t border-zinc-800/80 bg-zinc-950 py-10 mt-12">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-zinc-400">
-      <div><span class="font-semibold text-zinc-200">AURA AUSTRALIA</span> · Sydney & Melbourne</div>
-      <div id="footerMeta" class="text-xs text-zinc-500">Powered by FastAPI & Render</div>
+  <footer class="border-t border-stone-200 bg-white py-8 text-xs text-stone-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <span class="font-black tracking-[0.2em] text-stone-900">AURA</span>
+      <span>Curated Apparel, Lighting &amp; Audio</span>
     </div>
   </footer>
 
-  <!-- Cart Slide-Over Drawer -->
-  <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
-    <div id="cartBackdrop" class="absolute inset-0 bg-black/70"></div>
-    <aside class="relative ml-auto h-full w-full max-w-md bg-zinc-950 border-l border-zinc-800 flex flex-col">
-      <div class="p-5 border-b border-zinc-800 flex items-center justify-between">
-        <h3 class="font-bold text-lg">Your Bag</h3>
-        <button id="closeCart" class="px-3 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-sm">Close</button>
-      </div>
-      <div id="cartItems" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
-      <div class="p-5 border-t border-zinc-800 space-y-4 bg-zinc-900/40">
-        <div class="flex items-center justify-between text-base font-bold">
-          <span>Subtotal</span>
-          <span id="cartSubtotal">$0.00 AUD</span>
+  <!-- BAG DRAWER -->
+  <div id="bagDrawer" class="fixed inset-0 z-50 hidden">
+    <div id="bagBackdrop" class="absolute inset-0 bg-black/50 backdrop-blur-xs"></div>
+    <aside class="relative ml-auto h-full w-full max-w-md bg-white flex flex-col shadow-2xl">
+      <div class="p-5 border-b border-stone-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-extrabold">Shopping Bag</h2>
+          <button id="closeBag" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200">Close</button>
         </div>
-        <input id="customerEmail" type="email" placeholder="Email for order receipt"
-          class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-400" />
-        <button id="checkoutBtn" class="w-full py-3 rounded-xl bg-amber-400 text-zinc-950 font-bold text-sm hover:bg-amber-300 transition">
-          Place Order
-        </button>
-        <p id="checkoutMsg" class="text-xs text-zinc-400 min-h-4"></p>
+        <div>
+          <div class="flex justify-between text-[11px] text-stone-500 mb-1">
+            <span id="shipMsg">Add $200.00 for free express shipping</span>
+            <span id="shipPct">0%</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-stone-200 overflow-hidden">
+            <div id="shipBar" class="h-full bg-stone-900 transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bagItems" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+
+      <div class="p-5 border-t border-stone-200 bg-stone-50 space-y-3">
+        <div class="flex gap-2">
+          <input id="promoCode" type="text" placeholder="Promo code (AURA10)" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-xs" />
+          <button id="applyPromoBtn" class="px-4 py-2 rounded-xl bg-stone-900 text-white text-xs font-bold">Apply</button>
+        </div>
+        <div class="text-xs text-stone-600 space-y-1">
+          <div class="flex justify-between"><span>Subtotal</span><span id="bagSubtotal">$0.00</span></div>
+          <div class="flex justify-between text-emerald-700"><span>Discount</span><span id="bagDiscount">-$0.00</span></div>
+          <div class="flex justify-between"><span>Shipping</span><span id="bagShipping">$15.00</span></div>
+        </div>
+        <div class="flex justify-between text-base font-black pt-2 border-t border-stone-200">
+          <span>Total</span>
+          <span id="bagTotal">$0.00</span>
+        </div>
+        <select id="shipTier" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-xs">
+          <option value="standard">Standard Courier (3–5 days)</option>
+          <option value="express">Priority Express (1–2 days)</option>
+        </select>
+        <input id="checkoutEmail" type="email" placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-sm" />
+        <button id="placeOrderBtn" class="w-full py-3 rounded-full bg-[#111318] hover:bg-stone-800 text-white text-sm font-bold">Place Order</button>
+        <p id="checkoutStatus" class="text-xs text-stone-600 min-h-4"></p>
       </div>
     </aside>
   </div>
 
-  <!-- AI Stylist Modal -->
-  <div id="stylistModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
-    <div id="stylistBackdrop" class="absolute inset-0 bg-black/75"></div>
-    <div class="relative w-full max-w-lg rounded-2xl bg-zinc-950 border border-zinc-800 p-6 space-y-4 shadow-2xl">
+  <!-- SAVED MODAL -->
+  <div id="savedModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="savedBackdrop" class="absolute inset-0 bg-black/50"></div>
+    <div class="relative w-full max-w-lg bg-white rounded-3xl p-6 space-y-4 max-h-[80vh] flex flex-col">
       <div class="flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-lg">AURA AI Stylist</h3>
-          <p class="text-xs text-zinc-400">Ask for outfit pairings, workspace upgrades, or gift ideas.</p>
+        <h3 class="text-xl font-black">Saved Items</h3>
+        <button id="closeSaved" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-stone-100">Close</button>
+      </div>
+      <div id="savedList" class="overflow-y-auto space-y-3 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- QUICK VIEW MODAL -->
+  <div id="quickModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="quickBackdrop" class="absolute inset-0 bg-black/50"></div>
+    <div class="relative w-full max-w-2xl bg-white rounded-3xl overflow-hidden grid sm:grid-cols-2">
+      <img id="quickImg" src="" alt="" class="w-full h-64 sm:h-full object-cover bg-stone-100" />
+      <div class="p-6 flex flex-col justify-between gap-4">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="quickCat" class="text-[11px] uppercase tracking-widest font-bold text-stone-500"></span>
+            <button id="closeQuick" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-100">Close</button>
+          </div>
+          <h3 id="quickTitle" class="text-xl font-black"></h3>
+          <p id="quickDesc" class="text-xs text-stone-600 leading-relaxed"></p>
+          <div class="pt-2">
+            <span class="text-[11px] font-semibold text-stone-500 block mb-1.5">Size / Edition</span>
+            <div id="quickVariants" class="flex flex-wrap gap-1.5"></div>
+          </div>
         </div>
-        <button id="closeStylist" class="px-3 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-sm">Close</button>
+        <div class="pt-3 border-t border-stone-200 flex items-center justify-between">
+          <span id="quickPrice" class="text-xl font-black"></span>
+          <button id="quickAddBtn" class="px-5 py-2.5 rounded-full bg-[#111318] text-white text-xs font-bold">Add to Bag</button>
+        </div>
       </div>
-      <textarea id="stylistPrompt" rows="3" placeholder="e.g. Minimalist winter outfit for Melbourne under $300..."
-        class="w-full p-3.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm focus:outline-none focus:border-amber-400"></textarea>
-      <button id="askStylistBtn" class="w-full py-2.5 rounded-xl bg-white text-zinc-950 font-semibold text-sm hover:bg-amber-300 transition">
-        Get Recommendation
-      </button>
-      <div id="stylistReply" class="rounded-xl bg-zinc-900/90 border border-zinc-800 p-4 text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
-        Ready when you are.
+    </div>
+  </div>
+
+  <!-- AI STYLIST MODAL -->
+  <div id="stylistModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="stylistBackdrop" class="absolute inset-0 bg-black/50"></div>
+    <div class="relative w-full max-w-lg bg-white rounded-3xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-black">AI Stylist</h3>
+        <button id="closeStylist" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-stone-100">Close</button>
       </div>
+      <p class="text-xs text-stone-500">Describe your vibe, occasion, or workspace setup.</p>
+      <textarea id="stylistPrompt" rows="3" placeholder="Minimalist all-black travel outfit and clean desk lighting..." class="w-full p-3.5 rounded-2xl border border-stone-300 text-sm focus:outline-none"></textarea>
+      <button id="askStylistBtn" class="w-full py-3 rounded-full bg-[#111318] text-white text-sm font-bold">Get Recommendations</button>
+      <div id="stylistReply" class="text-sm text-stone-700 bg-stone-50 border border-stone-200 rounded-2xl p-4 min-h-20 whitespace-pre-line"></div>
     </div>
   </div>
 
   <script>
     const API_BASE = "https://aura-store-2-sffe.onrender.com";
-    const CATEGORIES = ["All", "Apparel", "Workspace", "Audio", "Home"];
 
     const FALLBACK_PRODUCTS = [
-      { id: 1, name: "500gsm Heavyweight Boxy Hoodie", price: 89, category: "Apparel", desc: "Structured drop-shoulder fit in brushed organic cotton." },
-      { id: 2, name: "Pro Wireless Monitor Light Bar", price: 119, category: "Workspace", desc: "Asymmetric glare-free illumination with wireless dial." },
-      { id: 3, name: "Wool Blend Architectural Overcoat", price: 189, category: "Apparel", desc: "Tailored double-faced wool blend for crisp evenings." },
-      { id: 4, name: "Walnut Matte Desk Shelf Riser", price: 165, category: "Workspace", desc: "CNC-milled American walnut with hidden cable channel." },
-      { id: 5, name: "Sculptural Ceramic Table Lamp", price: 94, category: "Home", desc: "Hand-glazed stoneware base with warm diffused glow." },
-      { id: 6, name: "Sony WH-1000XM5 Matte Black", price: 499, category: "Audio", desc: "Adaptive noise cancellation with 30-hour battery life." }
+      {
+        id: 1,
+        name: "500gsm Heavyweight Boxy Hoodie",
+        category: "Apparel",
+        price: 89,
+        desc: "Brushed organic cotton fleece with dropped shoulders and double-lined hood.",
+        img: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=900&q=80"
+      },
+      {
+        id: 2,
+        name: "Pro Wireless Monitor Light Bar",
+        category: "Workspace",
+        price: 119,
+        desc: "Asymmetric optical illumination with zero screen glare and rotary dimmer.",
+        img: "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=900&q=80"
+      },
+      {
+        id: 3,
+        name: "Wool Blend Architectural Overcoat",
+        category: "Apparel",
+        price: 189,
+        desc: "Structured tailored silhouette in dense melton wool blend for cold evenings.",
+        img: "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=900&q=80"
+      },
+      {
+        id: 4,
+        name: "Walnut Matte Desk Shelf Riser",
+        category: "Workspace",
+        price: 165,
+        desc: "Solid oiled walnut riser with powder-coated steel legs and cable channel.",
+        img: "https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=900&q=80"
+      },
+      {
+        id: 5,
+        name: "Sculptural Ceramic Table Lamp",
+        category: "Lighting",
+        price: 94,
+        desc: "Wheel-thrown matte stoneware base paired with a warm linen diffuser shade.",
+        img: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=80"
+      },
+      {
+        id: 6,
+        name: "Sony WH-1000XM5 Matte Black",
+        category: "Audio",
+        price: 499,
+        desc: "Industry-leading adaptive noise cancellation with 30-hour battery endurance.",
+        img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80"
+      }
     ];
 
     let products = [...FALLBACK_PRODUCTS];
     let activeCategory = "All";
     let searchQuery = "";
-    let sortMode = "featured";
-    let cart = [];
+    let sortBy = "featured";
+    let bag = JSON.parse(localStorage.getItem("aura_v2_bag") || "[]");
+    let saved = JSON.parse(localStorage.getItem("aura_v2_saved") || "[]");
+    let orders = JSON.parse(localStorage.getItem("aura_v2_orders") || "[]");
+    let sessionUser = JSON.parse(localStorage.getItem("aura_v2_session") || "null");
+    let authRegisterMode = false;
+    let promoRate = 0;
+    let quickId = null;
+    let quickVariant = "Standard";
 
-    const fmt = (n) => `$${Number(n || 0).toFixed(2)} AUD`;
+    const fmt = (n) => `$${Number(n || 0).toFixed(2)}`;
 
-    function inferCategory(item) {
-      if (item.category) return item.category;
-      const name = (item.name || "").toLowerCase();
-      if (name.includes("hoodie") || name.includes("coat") || name.includes("tee") || name.includes("overshirt")) return "Apparel";
-      if (name.includes("desk") || name.includes("light bar") || name.includes("shelf")) return "Workspace";
-      if (name.includes("sony") || name.includes("xm5") || name.includes("audio")) return "Audio";
-      return "Home";
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add("hidden"), 2300);
     }
 
-    function renderCategories() {
-      document.querySelectorAll(".cat-link").forEach(btn => {
-        const isActive = btn.dataset.cat === activeCategory;
-        btn.className = `cat-link transition pb-1 ${isActive ? "text-amber-400 font-semibold border-b-2 border-amber-400" : "text-zinc-300 hover:text-white"}`;
+    function saveState() {
+      localStorage.setItem("aura_v2_bag", JSON.stringify(bag));
+      localStorage.setItem("aura_v2_saved", JSON.stringify(saved));
+      localStorage.setItem("aura_v2_orders", JSON.stringify(orders));
+    }
+
+    function setView(view) {
+      document.getElementById("viewShop").classList.toggle("hidden", view !== "shop");
+      document.getElementById("viewOrders").classList.toggle("hidden", view !== "orders");
+      document.getElementById("viewAccount").classList.toggle("hidden", view !== "account");
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        const active = b.dataset.view === view;
+        if (b.closest(".md\\:hidden")) {
+          b.className = `nav-btn flex-1 py-2 rounded-lg text-xs font-semibold ${active ? "bg-stone-900 text-white" : "bg-white border border-stone-300 text-stone-700"}`;
+        } else {
+          b.className = `nav-btn pb-0.5 text-sm font-medium ${active ? "text-stone-900 border-b-2 border-stone-900" : "text-stone-500 hover:text-stone-900"}`;
+        }
       });
+      if (view === "orders") renderOrders();
+    }
 
-      const pills = document.getElementById("categoryPills");
-      pills.innerHTML = CATEGORIES.map(cat => {
-        const active = cat === activeCategory;
-        return `<button data-cat="${cat}" class="cat-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border ${active ? "bg-amber-400 text-zinc-950 border-amber-400" : "bg-zinc-900 text-zinc-300 border-zinc-800"}">${cat}</button>`;
-      }).join("");
+    function toggleModal(id, open) {
+      const el = document.getElementById(id);
+      el.classList.toggle("hidden", !open);
+      el.classList.toggle("flex", open);
+    }
 
-      pills.querySelectorAll(".cat-pill").forEach(btn => {
-        btn.addEventListener("click", () => {
-          activeCategory = btn.dataset.cat;
-          renderCategories();
-          renderProducts();
+    function renderTabs() {
+      const cats = ["All", ...new Set(products.map((p) => p.category))];
+      document.getElementById("categoryTabs").innerHTML = cats
+        .map((c) => `<button data-cat="${c}" class="cat-btn px-4 py-2 rounded-full text-xs font-bold transition ${c === activeCategory ? "bg-[#111318] text-white" : "bg-white border border-stone-300 text-stone-700 hover:bg-stone-100"}">${c}</button>`)
+        .join("");
+      document.querySelectorAll(".cat-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          activeCategory = b.dataset.cat;
+          renderTabs();
+          renderGrid();
         });
       });
     }
 
-    function renderProducts() {
+    function renderGrid() {
+      const q = searchQuery.trim().toLowerCase();
+      let list = products.filter((p) => {
+        const okCat = activeCategory === "All" || p.category === activeCategory;
+        const okQ = !q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+        return okCat && okQ;
+      });
+      if (sortBy === "price-asc") list.sort((a, b) => a.price - b.price);
+      if (sortBy === "price-desc") list.sort((a, b) => b.price - a.price);
+
       const grid = document.getElementById("productGrid");
-      let list = products.filter(p => {
-        const catMatch = activeCategory === "All" || p.category === activeCategory;
-        const q = searchQuery.trim().toLowerCase();
-        const textMatch = !q || p.name.toLowerCase().includes(q) || (p.desc || "").toLowerCase().includes(q);
-        return catMatch && textMatch;
-      });
-
-      if (sortMode === "price-asc") list.sort((a, b) => a.price - b.price);
-      if (sortMode === "price-desc") list.sort((a, b) => b.price - a.price);
-
       if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-16 text-zinc-400">No products match your filter.</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-16 text-stone-500 text-sm">No matching products found.</div>`;
         return;
       }
 
-      grid.innerHTML = list.map(p => `
-        <article class="group rounded-2xl bg-zinc-900/70 border border-zinc-800/90 hover:border-zinc-700 p-5 flex flex-col justify-between transition">
-          <div>
-            <div class="aspect-[4/3] rounded-xl bg-zinc-950 border border-zinc-800/80 mb-4 p-4 flex flex-col justify-between">
-              <span class="text-[11px] uppercase tracking-wider text-zinc-400">${p.category}</span>
-              <span class="text-xs text-zinc-600 font-mono">AURA-0${p.id}</span>
+      grid.innerHTML = list.map((p) => {
+        const isSaved = saved.includes(p.id);
+        return `
+          <article class="product-card bg-white border border-stone-200 rounded-3xl overflow-hidden flex flex-col">
+            <div class="relative overflow-hidden bg-stone-100">
+              <img src="${p.img}" onerror="this.src='https://placehold.co/800x1000/e7e5e4/1c1917?text=AURA'" alt="${p.name}" class="card-img w-full" />
+              <button onclick="toggleSave(${p.id})" class="absolute top-3 right-3 px-3 py-1.5 rounded-full text-xs font-bold backdrop-blur ${isSaved ? "bg-stone-900 text-white" : "bg-white/90 text-stone-800 hover:bg-white"}">
+                ${isSaved ? "Saved" : "Save"}
+              </button>
             </div>
-            <h3 class="font-bold text-lg leading-snug text-white group-hover:text-amber-300 transition">${p.name}</h3>
-            <p class="text-sm text-zinc-400 mt-1.5 line-clamp-2">${p.desc}</p>
-          </div>
-          <div class="mt-6 pt-4 border-t border-zinc-800/70 flex items-center justify-between gap-3">
-            <span class="font-bold text-base text-white">${fmt(p.price)}</span>
-            <button data-id="${p.id}" class="add-to-bag px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-amber-300 text-xs font-bold transition">
-              Add to Bag
-            </button>
-          </div>
-        </article>
-      `).join("");
-
-      grid.querySelectorAll(".add-to-bag").forEach(btn => {
-        btn.addEventListener("click", () => addToCart(Number(btn.dataset.id)));
-      });
+            <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+              <div>
+                <p class="text-[11px] uppercase tracking-widest font-bold text-stone-400">${p.category}</p>
+                <h3 class="text-base font-bold text-stone-900 mt-1">${p.name}</h3>
+                <p class="text-xs text-stone-500 mt-1 line-clamp-2">${p.desc}</p>
+              </div>
+              <div class="flex items-center justify-between pt-3 border-t border-stone-100">
+                <span class="text-base font-black">${fmt(p.price)}</span>
+                <div class="flex gap-2">
+                  <button onclick="openQuick(${p.id})" class="px-3 py-2 rounded-full border border-stone-300 text-xs font-semibold hover:bg-stone-100">View</button>
+                  <button onclick="addToBag(${p.id})" class="px-4 py-2 rounded-full bg-[#111318] text-white text-xs font-bold hover:bg-stone-800">Add</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
     }
 
-    function addToCart(id) {
-      const item = products.find(p => p.id === id);
-      if (!item) return;
-      const existing = cart.find(c => c.id === id);
-      if (existing) existing.qty += 1;
-      else cart.push({ ...item, qty: 1 });
-      renderCart();
-      openDrawer(true);
+    function toggleSave(id) {
+      if (saved.includes(id)) {
+        saved = saved.filter((x) => x !== id);
+        toast("Removed from Saved");
+      } else {
+        saved.push(id);
+        toast("Saved to Wishlist");
+      }
+      saveState();
+      renderSavedCount();
+      renderGrid();
+      renderSavedModal();
     }
 
-    function updateQty(id, delta) {
-      const entry = cart.find(c => c.id === id);
-      if (!entry) return;
-      entry.qty += delta;
-      if (entry.qty <= 0) cart = cart.filter(c => c.id !== id);
-      renderCart();
+    function renderSavedCount() {
+      document.getElementById("savedCount").textContent = saved.length;
     }
 
-    function renderCart() {
-      const count = cart.reduce((sum, i) => sum + i.qty, 0);
-      const subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
-      document.getElementById("cartCount").textContent = count;
-      document.getElementById("cartSubtotal").textContent = fmt(subtotal);
-
-      const container = document.getElementById("cartItems");
-      if (!cart.length) {
-        container.innerHTML = `<p class="text-sm text-zinc-400 text-center py-12">Your bag is empty.</p>`;
+    function renderSavedModal() {
+      const wrap = document.getElementById("savedList");
+      const list = products.filter((p) => saved.includes(p.id));
+      if (!list.length) {
+        wrap.innerHTML = `<p class="text-sm text-stone-500 text-center py-8">No saved items yet.</p>`;
         return;
       }
-
-      container.innerHTML = cart.map(item => `
-        <div class="flex items-center justify-between gap-3 rounded-xl bg-zinc-900 border border-zinc-800 p-3.5">
-          <div class="min-w-0">
-            <p class="font-semibold text-sm truncate">${item.name}</p>
-            <p class="text-xs text-zinc-400">${fmt(item.price)} each</p>
+      wrap.innerHTML = list.map((p) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-stone-200">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${p.img}" class="w-12 h-14 rounded-xl object-cover bg-stone-100" alt="${p.name}" />
+            <div class="min-w-0">
+              <p class="text-sm font-bold truncate">${p.name}</p>
+              <p class="text-xs text-stone-500">${fmt(p.price)}</p>
+            </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button onclick="updateQty(${item.id}, -1)" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sm font-bold">-</button>
-            <span class="text-sm font-semibold w-5 text-center">${item.qty}</span>
-            <button onclick="updateQty(${item.id}, 1)" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sm font-bold">+</button>
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick="addToBag(${p.id}); toggleModal('savedModal', false);" class="px-3 py-1.5 rounded-full bg-stone-900 text-white text-xs font-bold">Add</button>
+            <button onclick="toggleSave(${p.id})" class="px-3 py-1.5 rounded-full bg-stone-100 text-xs font-semibold">Remove</button>
           </div>
         </div>
       `).join("");
     }
 
-    function openDrawer(show) {
-      document.getElementById("cartDrawer").classList.toggle("hidden", !show);
+    function openQuick(id) {
+      const p = products.find((x) => x.id === id);
+      if (!p) return;
+      quickId = id;
+      const variants = p.category === "Apparel" ? ["S", "M", "L", "XL"] : ["Standard", "Bundle"];
+      quickVariant = variants[0];
+      document.getElementById("quickImg").src = p.img;
+      document.getElementById("quickCat").textContent = p.category;
+      document.getElementById("quickTitle").textContent = p.name;
+      document.getElementById("quickDesc").textContent = p.desc;
+      document.getElementById("quickPrice").textContent = fmt(p.price);
+
+      const vWrap = document.getElementById("quickVariants");
+      vWrap.innerHTML = variants.map((v) => `<button type="button" data-v="${v}" class="qv-btn px-3 py-1.5 rounded-full text-xs font-bold border ${v === quickVariant ? "bg-stone-900 text-white border-stone-900" : "bg-white text-stone-700 border-stone-300"}">${v}</button>`).join("");
+      vWrap.querySelectorAll(".qv-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          quickVariant = b.dataset.v;
+          openQuick(id);
+        });
+      });
+      toggleModal("quickModal", true);
     }
 
-    function openStylist(show) {
-      const modal = document.getElementById("stylistModal");
-      modal.classList.toggle("hidden", !show);
-      modal.classList.toggle("flex", show);
+    function addToBag(id, variant = "Standard") {
+      const p = products.find((x) => x.id === id);
+      if (!p) return;
+      const key = `${id}-${variant}`;
+      const existing = bag.find((x) => x.key === key);
+      if (existing) existing.qty += 1;
+      else bag.push({ ...p, key, variant, qty: 1 });
+      saveState();
+      renderBag();
+      toast(`Added ${p.name}`);
+      document.getElementById("bagDrawer").classList.remove("hidden");
     }
 
-    async function loadProducts() {
-      const statusEl = document.getElementById("apiStatus");
-      const dotEl = document.getElementById("apiDot");
+    function changeQty(key, delta) {
+      const item = bag.find((x) => x.key === key);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) bag = bag.filter((x) => x.key !== key);
+      saveState();
+      renderBag();
+    }
+
+    function renderBag() {
+      const count = bag.reduce((s, x) => s + x.qty, 0);
+      const subtotal = bag.reduce((s, x) => s + x.price * x.qty, 0);
+      const discount = subtotal * promoRate;
+      const freeShip = subtotal >= 200;
+      const tier = document.getElementById("shipTier").value;
+      const shipping = subtotal === 0 ? 0 : (freeShip ? 0 : (tier === "express" ? 28 : 15));
+      const total = Math.max(0, subtotal - discount + shipping);
+
+      const pct = Math.min(100, Math.round((subtotal / 200) * 100));
+      document.getElementById("shipPct").textContent = `${pct}%`;
+      document.getElementById("shipBar").style.width = `${pct}%`;
+      document.getElementById("shipMsg").textContent = freeShip ? "Unlocked free shipping" : `Add ${fmt(200 - subtotal)} for free shipping`;
+
+      document.getElementById("bagCount").textContent = count;
+      document.getElementById("bagSubtotal").textContent = fmt(subtotal);
+      document.getElementById("bagDiscount").textContent = `-${fmt(discount)}`;
+      document.getElementById("bagShipping").textContent = shipping === 0 ? "FREE" : fmt(shipping);
+      document.getElementById("bagTotal").textContent = fmt(total);
+
+      const wrap = document.getElementById("bagItems");
+      if (!bag.length) {
+        wrap.innerHTML = `<p class="text-sm text-stone-400 text-center py-12">Your bag is empty.</p>`;
+        return;
+      }
+      wrap.innerHTML = bag.map((x) => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-stone-200">
+          <div class="min-w-0">
+            <p class="text-sm font-bold truncate">${x.name}</p>
+            <p class="text-xs text-stone-500">${x.variant} · ${fmt(x.price)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="changeQty('${x.key}', -1)" class="w-7 h-7 rounded-full bg-stone-100 font-bold text-xs">-</button>
+            <span class="text-xs font-bold w-4 text-center">${x.qty}</span>
+            <button onclick="changeQty('${x.key}', 1)" class="w-7 h-7 rounded-full bg-stone-100 font-bold text-xs">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderOrders() {
+      const wrap = document.getElementById("ordersContainer");
+      if (!orders.length) {
+        wrap.innerHTML = `<div class="bg-white border border-stone-200 rounded-3xl p-8 text-center text-sm text-stone-500">No orders yet.</div>`;
+        return;
+      }
+      wrap.innerHTML = orders.map((o) => `
+        <div class="bg-white border border-stone-200 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <div>
+            <p class="text-sm font-extrabold">Order #${o.id} <span class="ml-2 text-xs px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">${o.status}</span></p>
+            <p class="text-xs text-stone-500 mt-0.5">${o.email} · ${o.date}</p>
+          </div>
+          <span class="text-base font-black">${fmt(o.total)}</span>
+        </div>
+      `).join("");
+    }
+
+    function syncAuthUI() {
+      const loggedIn = Boolean(sessionUser && sessionUser.email);
+      document.getElementById("headerAuthBtn").textContent = loggedIn ? (sessionUser.name || sessionUser.email.split("@")[0]) : "Sign In";
+      document.getElementById("authCard").classList.toggle("hidden", loggedIn);
+      document.getElementById("profileCard").classList.toggle("hidden", !loggedIn);
+
+      document.getElementById("authTitle").textContent = authRegisterMode ? "Create Account" : "Sign In";
+      document.getElementById("authSubtitle").textContent = authRegisterMode
+        ? "Register a local AURA profile for faster checkout."
+        : "Access your AURA account, saved items, and prefilled checkout.";
+      document.getElementById("regNameWrap").classList.toggle("hidden", !authRegisterMode);
+      document.getElementById("authSubmitBtn").textContent = authRegisterMode ? "Create Account" : "Sign In";
+      document.getElementById("toggleAuthModeBtn").textContent = authRegisterMode ? "Back to Sign In" : "Create Account";
+
+      if (loggedIn) {
+        document.getElementById("profileHeading").textContent = sessionUser.name ? `Hi, ${sessionUser.name}` : "Account & Delivery";
+        document.getElementById("profileEmailLabel").textContent = sessionUser.email;
+        document.getElementById("accName").value = sessionUser.name || "";
+        document.getElementById("accEmail").value = sessionUser.email || "";
+        document.getElementById("accAddress").value = sessionUser.address || "";
+        document.getElementById("checkoutEmail").value = sessionUser.email || "";
+      }
+    }
+
+    async function fetchCatalog() {
+      const dot = document.getElementById("apiDot");
+      const label = document.getElementById("apiLabel");
       try {
         const res = await fetch(`${API_BASE}/api/products`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error();
         const data = await res.json();
-        const raw = Array.isArray(data) ? data : (data.products || []);
-        if (raw.length) {
-          products = raw.map((p, idx) => ({
-            id: p.id ?? idx + 1,
-            name: p.name || "AURA Item",
-            price: Number(p.price ?? 0),
-            category: inferCategory(p),
-            desc: p.description || p.desc || "Curated piece from the AURA Australia collection."
-          }));
+        const list = Array.isArray(data) ? data : (data.products || []);
+        if (list.length) {
+          products = list.map((p, i) => {
+            const fb = FALLBACK_PRODUCTS[i % FALLBACK_PRODUCTS.length];
+            return {
+              id: p.id ?? i + 1,
+              name: p.name || fb.name,
+              category: p.category || fb.category,
+              price: Number(p.price ?? fb.price),
+              desc: p.description || p.desc || fb.desc,
+              img: p.image_url || fb.img
+            };
+          });
+          renderTabs();
+          renderGrid();
         }
-        statusEl.textContent = "Live Backend Connected";
-        dotEl.className = "h-2 w-2 rounded-full bg-emerald-400";
+        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+        label.textContent = "API Live";
       } catch {
-        statusEl.textContent = "Showing Curated Catalog";
-        dotEl.className = "h-2 w-2 rounded-full bg-amber-400";
+        dot.className = "w-1.5 h-1.5 rounded-full bg-stone-400";
+        label.textContent = "Catalog Ready";
       }
-      renderProducts();
     }
 
-    // Event wiring
-    document.querySelectorAll(".cat-link").forEach(btn => {
-      btn.addEventListener("click", () => {
-        activeCategory = btn.dataset.cat;
-        renderCategories();
-        renderProducts();
-      });
-    });
-    document.getElementById("searchInput").addEventListener("input", (e) => {
-      searchQuery = e.target.value;
-      renderProducts();
-    });
-    document.getElementById("sortSelect").addEventListener("change", (e) => {
-      sortMode = e.target.value;
-      renderProducts();
-    });
-    document.getElementById("openCart").addEventListener("click", () => openDrawer(true));
-    document.getElementById("closeCart").addEventListener("click", () => openDrawer(false));
-    document.getElementById("cartBackdrop").addEventListener("click", () => openDrawer(false));
-    document.getElementById("openStylist").addEventListener("click", () => openStylist(true));
-    document.getElementById("heroStylist").addEventListener("click", () => openStylist(true));
-    document.getElementById("closeStylist").addEventListener("click", () => openStylist(false));
-    document.getElementById("stylistBackdrop").addEventListener("click", () => openStylist(false));
+    // Events
+    document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+    document.getElementById("brandHome").addEventListener("click", () => setView("shop"));
+    document.getElementById("searchInput").addEventListener("input", (e) => { searchQuery = e.target.value; renderGrid(); });
+    document.getElementById("mobileSearch").addEventListener("input", (e) => { searchQuery = e.target.value; renderGrid(); });
+    document.getElementById("sortSelect").addEventListener("change", (e) => { sortBy = e.target.value; renderGrid(); });
 
-    document.getElementById("checkoutBtn").addEventListener("click", async () => {
-      const msg = document.getElementById("checkoutMsg");
-      const email = document.getElementById("customerEmail").value.trim();
-      if (!cart.length) return (msg.textContent = "Add at least one item to your bag.");
-      if (!email) return (msg.textContent = "Please enter an email address.");
+    document.getElementById("openBag").addEventListener("click", () => document.getElementById("bagDrawer").classList.remove("hidden"));
+    document.getElementById("closeBag").addEventListener("click", () => document.getElementById("bagDrawer").classList.add("hidden"));
+    document.getElementById("bagBackdrop").addEventListener("click", () => document.getElementById("bagDrawer").classList.add("hidden"));
+    document.getElementById("shipTier").addEventListener("change", renderBag);
 
-      msg.textContent = "Submitting order...";
-      try {
-        const res = await fetch(`${API_BASE}/api/orders`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            customer_email: email,
-            items: cart.map(c => ({ product_id: c.id, name: c.name, qty: c.qty, price: c.price }))
-          })
-        });
-        if (!res.ok) throw new Error("Order failed");
-        cart = [];
-        renderCart();
-        msg.textContent = "Order confirmed! Check your inbox for details.";
-      } catch {
-        msg.textContent = "Could not reach /api/orders. Bag saved locally.";
-      }
+    document.getElementById("applyPromoBtn").addEventListener("click", () => {
+      const code = document.getElementById("promoCode").value.trim().toUpperCase();
+      if (code === "AURA10") { promoRate = 0.1; toast("10% discount applied"); }
+      else { promoRate = 0; toast("Invalid code"); }
+      renderBag();
     });
+
+    document.getElementById("openSaved").addEventListener("click", () => { renderSavedModal(); toggleModal("savedModal", true); });
+    document.getElementById("closeSaved").addEventListener("click", () => toggleModal("savedModal", false));
+    document.getElementById("savedBackdrop").addEventListener("click", () => toggleModal("savedModal", false));
+
+    document.getElementById("closeQuick").addEventListener("click", () => toggleModal("quickModal", false));
+    document.getElementById("quickBackdrop").addEventListener("click", () => toggleModal("quickModal", false));
+    document.getElementById("quickAddBtn").addEventListener("click", () => { addToBag(quickId, quickVariant); toggleModal("quickModal", false); });
+
+    document.getElementById("openStylist").addEventListener("click", () => toggleModal("stylistModal", true));
+    document.getElementById("heroStylistBtn").addEventListener("click", () => toggleModal("stylistModal", true));
+    document.getElementById("closeStylist").addEventListener("click", () => toggleModal("stylistModal", false));
+    document.getElementById("stylistBackdrop").addEventListener("click", () => toggleModal("stylistModal", false));
 
     document.getElementById("askStylistBtn").addEventListener("click", async () => {
       const prompt = document.getElementById("stylistPrompt").value.trim();
       const reply = document.getElementById("stylistReply");
-      if (!prompt) return (reply.textContent = "Type a quick prompt first.");
+      if (!prompt) return (reply.textContent = "Enter a prompt first.");
       reply.textContent = "Styling...";
       try {
         const res = await fetch(`${API_BASE}/api/ai-stylist`, {
@@ -418,21 +737,154 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ prompt })
         });
-        if (!res.ok) throw new Error("Stylist unavailable");
         const data = await res.json();
-        reply.textContent = data.reply || data.recommendation || JSON.stringify(data);
+        reply.textContent = data.recommendation || data.reply || JSON.stringify(data);
       } catch {
-        reply.textContent = "Pair the 500gsm Heavyweight Boxy Hoodie with the Wool Blend Architectural Overcoat for a balanced silhouette.";
+        reply.textContent = "Pair the 500gsm Heavyweight Boxy Hoodie with the Sculptural Ceramic Table Lamp for a balanced editorial setup.";
       }
     });
 
-    renderCategories();
-    renderProducts();
-    renderCart();
-    loadProducts();
+    document.getElementById("placeOrderBtn").addEventListener("click", async () => {
+      const status = document.getElementById("checkoutStatus");
+      const email = document.getElementById("checkoutEmail").value.trim();
+      if (!bag.length) return (status.textContent = "Add items to your bag first.");
+      if (!email) return (status.textContent = "Enter your email.");
+      const total = Number(document.getElementById("bagTotal").textContent.replace(/[^0-9.]/g, "")) || 0;
+      status.textContent = "Submitting order...";
+      try {
+        const res = await fetch(`${API_BASE}/api/orders`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ customer_email: email, items: bag.map((x) => ({ product_id: x.id, variant: x.variant, qty: x.qty, price: x.price })) })
+        });
+        if (!res.ok) throw new Error();
+        orders.unshift({ id: Math.floor(100000 + Math.random() * 900000), email, total, status: "Confirmed", date: new Date().toLocaleDateString() });
+        bag = []; promoRate = 0; saveState(); renderBag();
+        status.textContent = "Order confirmed.";
+        toast("Order placed!");
+      } catch {
+        orders.unshift({ id: Math.floor(100000 + Math.random() * 900000), email, total, status: "Saved Offline", date: new Date().toLocaleDateString() });
+        bag = []; saveState(); renderBag();
+        status.textContent = "Saved locally; backend offline.";
+      }
+    });
+
+    document.getElementById("saveAccBtn").addEventListener("click", () => {
+      const prof = {
+        name: document.getElementById("accName").value.trim(),
+        email: document.getElementById("accEmail").value.trim(),
+        address: document.getElementById("accAddress").value.trim()
+      };
+      localStorage.setItem("aura_v2_profile", JSON.stringify(prof));
+      if (sessionUser) {
+        sessionUser = { ...sessionUser, ...prof };
+        localStorage.setItem("aura_v2_session", JSON.stringify(sessionUser));
+        syncAuthUI();
+      }
+      if (prof.email) document.getElementById("checkoutEmail").value = prof.email;
+      toast("Account saved");
+    });
+
+    document.getElementById("headerAuthBtn").addEventListener("click", () => setView("account"));
+
+    document.getElementById("toggleAuthModeBtn").addEventListener("click", () => {
+      authRegisterMode = !authRegisterMode;
+      syncAuthUI();
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim().toLowerCase();
+      const password = document.getElementById("authPassword").value;
+      const nameInput = document.getElementById("authName").value.trim();
+      const savedProf = JSON.parse(localStorage.getItem("aura_v2_profile") || "{}");
+
+      // Attempt backend login if available, otherwise fall back cleanly to local session
+      try {
+        const endpoint = authRegisterMode ? "/api/auth/register" : "/api/auth/login";
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, name: nameInput || undefined })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          sessionUser = {
+            email: data.email || email,
+            name: data.name || nameInput || savedProf.name || email.split("@")[0],
+            address: data.address || savedProf.address || ""
+          };
+          localStorage.setItem("aura_v2_session", JSON.stringify(sessionUser));
+          syncAuthUI();
+          toast(authRegisterMode ? "Account created" : "Signed in");
+          return;
+        }
+      } catch {
+        // Offline / static backend fallback
+      }
+
+      sessionUser = {
+        email,
+        name: nameInput || savedProf.name || email.split("@")[0],
+        address: savedProf.address || ""
+      };
+      localStorage.setItem("aura_v2_session", JSON.stringify(sessionUser));
+      localStorage.setItem("aura_v2_profile", JSON.stringify({
+        name: sessionUser.name,
+        email: sessionUser.email,
+        address: sessionUser.address
+      }));
+      syncAuthUI();
+      toast(authRegisterMode ? "Account created" : "Signed in");
+    });
+
+    document.getElementById("signOutBtn").addEventListener("click", () => {
+      sessionUser = null;
+      localStorage.removeItem("aura_v2_session");
+      document.getElementById("authPassword").value = "";
+      syncAuthUI();
+      toast("Signed out");
+    });
+
+    document.getElementById("syncOrdersBtn").addEventListener("click", async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/orders`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : (data.orders || []);
+        if (arr.length) {
+          orders = arr.map((o, i) => ({
+            id: o.id ?? 1000 + i,
+            email: o.customer_email || "customer@aura.store",
+            total: Number(o.total ?? 0),
+            status: o.status || "Synced",
+            date: new Date().toLocaleDateString()
+          }));
+          saveState();
+        }
+        renderOrders();
+        toast("Orders synced");
+      } catch {
+        toast("Showing local orders");
+      }
+    });
+
+    const savedProf = JSON.parse(localStorage.getItem("aura_v2_profile") || "{}");
+    if (savedProf.name) document.getElementById("accName").value = savedProf.name;
+    if (savedProf.email) {
+      document.getElementById("accEmail").value = savedProf.email;
+      document.getElementById("checkoutEmail").value = savedProf.email;
+    }
+    if (savedProf.address) document.getElementById("accAddress").value = savedProf.address;
+
+    syncAuthUI();
+    renderSavedCount();
+    renderTabs();
+    renderGrid();
+    renderBag();
+    fetchCatalog();
   </script>
 </body>
 </html>
 
 ```
-
